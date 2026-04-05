@@ -1,0 +1,375 @@
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    font-size: 11px;
+    color: var(--figma-color-text, #e0e0e0);
+    background: var(--figma-color-bg, #2c2c2c);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .plugin {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  /* Selection info */
+  .selection-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--figma-color-bg-secondary, #383838);
+    border-radius: 6px;
+    font-size: 11px;
+    min-height: 36px;
+  }
+  .selection-bar .icon {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--figma-color-bg-brand, #0d99ff);
+    flex-shrink: 0;
+  }
+  .selection-bar .name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .selection-bar .dims {
+    color: var(--figma-color-text-secondary, #999);
+    flex-shrink: 0;
+  }
+  .selection-bar.empty {
+    color: var(--figma-color-text-tertiary, #777);
+    justify-content: center;
+  }
+  .selection-bar.empty .icon { display: none; }
+
+  /* Preview */
+  .preview-wrap {
+    position: relative;
+    background: var(--figma-color-bg-secondary, #383838);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 180px;
+    max-height: 220px;
+  }
+  .preview-wrap canvas {
+    max-width: 100%;
+    max-height: 220px;
+    image-rendering: auto;
+  }
+  .preview-wrap .placeholder {
+    color: var(--figma-color-text-tertiary, #777);
+    font-size: 11px;
+  }
+  .preview-wrap .stats {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    font-size: 10px;
+    color: var(--figma-color-text-secondary, #999);
+    background: rgba(0,0,0,0.5);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .preview-wrap .warning {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 10px;
+    color: #f5a623;
+    background: rgba(0,0,0,0.5);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+  }
+  .control-row label {
+    width: 90px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--figma-color-text-secondary, #bbb);
+  }
+  .control-row input[type="range"] {
+    flex: 1;
+    height: 4px;
+    accent-color: var(--figma-color-bg-brand, #0d99ff);
+    cursor: pointer;
+  }
+  .control-row .value {
+    width: 36px;
+    text-align: right;
+    font-size: 10px;
+    color: var(--figma-color-text-secondary, #999);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .control-row input[type="color"] {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--figma-color-border, #555);
+    border-radius: 4px;
+    padding: 2px;
+    cursor: pointer;
+    background: none;
+  }
+  .control-row select {
+    flex: 1;
+    height: 28px;
+    background: var(--figma-color-bg-secondary, #383838);
+    color: var(--figma-color-text, #e0e0e0);
+    border: 1px solid var(--figma-color-border, #555);
+    border-radius: 4px;
+    padding: 0 6px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  /* Toggle switch */
+  .toggle {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .toggle .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--figma-color-bg-secondary, #555);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .toggle .slider::before {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    left: 2px;
+    top: 2px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.15s;
+  }
+  .toggle input:checked + .slider {
+    background: var(--figma-color-bg-brand, #0d99ff);
+  }
+  .toggle input:checked + .slider::before {
+    transform: translateX(14px);
+  }
+
+  /* Section divider */
+  .divider {
+    height: 1px;
+    background: var(--figma-color-border, #444);
+    margin: 2px 0;
+  }
+
+  /* Buttons */
+  .actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .btn {
+    flex: 1;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.1s;
+  }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .btn:hover:not(:disabled) { opacity: 0.85; }
+  .btn-primary {
+    background: var(--figma-color-bg-brand, #0d99ff);
+    color: white;
+  }
+  .btn-secondary {
+    background: var(--figma-color-bg-secondary, #383838);
+    color: var(--figma-color-text, #e0e0e0);
+    border: 1px solid var(--figma-color-border, #555);
+  }
+
+  /* Progress */
+  .progress-bar {
+    height: 3px;
+    background: var(--figma-color-bg-secondary, #383838);
+    border-radius: 2px;
+    overflow: hidden;
+    display: none;
+  }
+  .progress-bar.active { display: block; }
+  .progress-bar .fill {
+    height: 100%;
+    background: var(--figma-color-bg-brand, #0d99ff);
+    transition: width 0.1s;
+  }
+
+  /* Error toast */
+  .toast {
+    position: fixed;
+    bottom: 50px;
+    left: 12px;
+    right: 12px;
+    background: #e74c3c;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .toast.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+
+<div class="plugin">
+  <!-- Selection info -->
+  <div class="selection-bar empty" id="selectionBar">
+    <div class="icon"></div>
+    <span class="name" id="selectionName">Select a layer to begin</span>
+    <span class="dims" id="selectionDims"></span>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview-wrap">
+    <canvas id="previewCanvas" width="300" height="200"></canvas>
+    <span class="placeholder" id="previewPlaceholder">Preview will appear here</span>
+    <span class="stats" id="previewStats" style="display:none"></span>
+    <span class="warning" id="previewWarning" style="display:none"></span>
+  </div>
+
+  <div class="progress-bar" id="progressBar">
+    <div class="fill" id="progressFill" style="width:0%"></div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="control-row">
+      <label>Grid Spacing</label>
+      <input type="range" id="spacing" min="2" max="30" step="1" value="7">
+      <span class="value" id="spacingVal">7</span>
+    </div>
+
+    <div class="control-row">
+      <label>Dot Radius</label>
+      <input type="range" id="dotRadius" min="0.5" max="15" step="0.25" value="3">
+      <span class="value" id="dotRadiusVal">3.0</span>
+    </div>
+
+    <div class="control-row">
+      <label>Threshold</label>
+      <input type="range" id="threshold" min="0" max="255" step="1" value="128">
+      <span class="value" id="thresholdVal">128</span>
+    </div>
+
+    <div class="control-row">
+      <label>Export Scale</label>
+      <input type="range" id="exportScale" min="0.5" max="4" step="0.25" value="1">
+      <span class="value" id="exportScaleVal">1x</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-row">
+      <label>Dot Color</label>
+      <input type="color" id="dotColor" value="#171717">
+    </div>
+
+    <div class="control-row">
+      <label>Grid Type</label>
+      <select id="gridType">
+        <option value="square">Square</option>
+        <option value="hex">Hexagonal</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <label>Invert</label>
+      <label class="toggle">
+        <input type="checkbox" id="invert">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-row">
+      <label>Variable Size</label>
+      <label class="toggle">
+        <input type="checkbox" id="variableSize">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="control-row" id="variableSizeRow" style="display:none">
+      <label>Size Factor</label>
+      <input type="range" id="variableSizeFactor" min="0.1" max="1" step="0.05" value="0.5">
+      <span class="value" id="variableSizeFactorVal">0.50</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-row">
+      <label>Background</label>
+      <label class="toggle">
+        <input type="checkbox" id="background">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="control-row" id="bgColorRow" style="display:none">
+      <label>BG Color</label>
+      <input type="color" id="backgroundColor" value="#ffffff">
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-secondary" id="refreshBtn" disabled>Refresh</button>
+    <button class="btn btn-primary" id="applyBtn" disabled>Apply to Canvas</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- SCRIPT_INJECT -->
